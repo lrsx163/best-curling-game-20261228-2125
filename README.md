@@ -20,6 +20,8 @@ tour from club rink to world final.
   mouse** to sweep: less friction, straighter line, brush trail on the ice.
 - Closest stone scores; every stone of yours nearer the button than their
   best counts. Blank the end to keep hammer. Steal without hammer if you can.
+- **F** cycles the rival skip's difficulty (Club / Pro / World), **N** starts
+  a new match, **Enter** advances the career tour after a win.
 
 ## Run it
 
