@@ -1,0 +1,27 @@
+/* Hammer & House shell: dark arena wall, the sheet is the star. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #0a1626; }
+body {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #eaf4ff;
+}
+#arena { width: min(1280px, 100vw); }
+#sheet {
+  display: block; width: 100%; height: auto; border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65), 0 0 0 3px #1d3a5f;
+  cursor: crosshair; touch-action: none; background: #dceefb;
+}
+#controls {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 10px 4px 14px;
+}
+#controls button {
+  font: 800 15px/1 "Trebuchet MS", system-ui, sans-serif; letter-spacing: .06em;
+  color: #08182e; background: linear-gradient(#ffe9a8, #f5b921);
+  border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer;
+  box-shadow: 0 3px 0 #9a6d05;
+}
+#controls button:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a6d05; }
+#btn-sweep { background: linear-gradient(#bfe6ff, #4aa8e8); box-shadow: 0 3px 0 #1c5d8f; }
+#btn-new, #btn-sound { background: linear-gradient(#e8f2ff, #a9c6e8); box-shadow: 0 3px 0 #4a6d99; }
+.hint { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: #b9d4f2; }

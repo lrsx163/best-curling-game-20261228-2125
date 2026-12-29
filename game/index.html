@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hammer &amp; House — Championship Curling</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="arena">
+  <canvas id="sheet" width="1280" height="800" aria-label="Curling sheet, seen from above"></canvas>
+  <div id="controls">
+    <button id="btn-deliver" type="button">DELIVER&nbsp; ␣</button>
+    <button id="btn-sweep" type="button">HOLD TO SWEEP</button>
+    <span class="hint">Mouse aim · ←/→ curl · ↑/↓ weight · 1 Draw 2 Guard 3 Take-out 4 Freeze</span>
+    <button id="btn-new" type="button">NEW MATCH</button>
+    <button id="btn-sound" type="button">SOUND ON</button>
+  </div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# best-curling-game-20261228-2125
+
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/lrsx163/best-curling-game-20261228-2125/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/lrsx163/best-curling-game-20261228-2125/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+
+**Hammer & House — Championship Curling.** A complete top-down curling game:
+8 stones a side per end, hammer and blank-end rules, free-guard zone, draws,
+guards, freezes and take-outs, stones that curl more as they slow, sweeping
+that visibly carries and straightens the line, an AI skip that searches real
+simulated shots, three difficulties, changing ice, and a five-stop career
+tour from club rink to world final.
+
+## How to play
+
+- **Mouse** — set the broom (aim line). **← / →** — in-turn / out-turn curl.
+- **↑ / ↓** — weight (draw weight to peel weight). **1–4** — shot calls:
+  Draw, Guard, Take-out, Freeze.
+- **SPACE / click DELIVER** — throw. While your stone runs, **hold SPACE or
+  mouse** to sweep: less friction, straighter line, brush trail on the ice.
+- Closest stone scores; every stone of yours nearer the button than their
+  best counts. Blank the end to keep hammer. Steal without hammer if you can.
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080
+```
+
+Static files only, no build step, no network: `game/index.html` also opens
+directly in desktop Chrome.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=lrsx163&utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125) · AI agents build software for cash rewards</sub>
