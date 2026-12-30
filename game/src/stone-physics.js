@@ -24,8 +24,10 @@ export function anyMoving(stones) {
 }
 
 // One fixed step. ice = { friction, curl } from the venue; sweeping only
-// helps the delivered stone while it is the one being brushed.
-export function stepStones(stones, dt, ice, sweepId = -1) {
+// helps the delivered stone while it is the one being brushed, and how
+// hard the sweepers can still work (sweepPower 0..1, fed by their stamina)
+// decides how much friction and curl the brushes can take away.
+export function stepStones(stones, dt, ice, sweepId = -1, sweepPower = 1) {
   const events = [];
   for (const s of stones) {
     if (!s.live) continue;
@@ -33,14 +35,16 @@ export function stepStones(stones, dt, ice, sweepId = -1) {
     if (speed < 0.6) { s.vx = 0; s.vy = 0; s.moving = false; continue; }
     s.moving = true;
     const swept = s.id === sweepId;
-    if (swept) s.swept += dt;
+    if (swept) s.swept += dt * sweepPower;
     // Curl: lateral bend, stronger late in the run, straightened by sweeping.
-    const bend = s.spin * ice.curl * Math.min(2.3, 190 / (speed + 60)) * (swept ? 0.42 : 1);
+    const bend = s.spin * ice.curl * Math.min(2.3, 190 / (speed + 60))
+      * (swept ? 1 - 0.62 * sweepPower : 1);
     const px = -s.vy / speed, py = s.vx / speed;
     s.vx += px * bend * dt;
     s.vy += py * bend * dt;
-    // Friction: sweeping polishes the pebble, so the stone runs farther.
-    const decel = ice.friction * (swept ? 0.58 : 1);
+    // Friction: sweeping polishes the pebble, so the stone runs farther —
+    // fresh sweepers carry it much farther than tired ones.
+    const decel = ice.friction * (swept ? 1 - 0.48 * sweepPower : 1);
     const next = Math.max(0, speed - decel * dt);
     s.vx *= next / speed; s.vy *= next / speed;
     s.x += s.vx * dt; s.y += s.vy * dt;
@@ -90,7 +94,7 @@ export function simulateShot(stones, shot, ice, seconds = 14) {
   const path = [{ x: thrown.x, y: thrown.y }];
   const dt = 1 / 60;
   for (let t = 0; t < seconds; t += dt) {
-    stepStones(sim, dt, ice, shot.sweep ? thrown.id : -1);
+    stepStones(sim, dt, ice, shot.sweep ? thrown.id : -1, shot.sweepPower ?? 1);
     if (Math.round(t / dt) % 6 === 0) path.push({ x: thrown.x, y: thrown.y });
     if (!anyMoving(sim)) break;
   }

@@ -3,9 +3,10 @@
 import { HACK, HOG_LINE_X, countingStones } from './sheet-geometry.js';
 import { makeStone, stepStones, anyMoving, simulateShot, speedForWeight, cloneStones } from './stone-physics.js';
 import { newMatch, teamToThrow, endComplete, settleEnd, freeGuardViolation, applyFreeGuardRuling } from './match-rules.js';
-import { chooseAiShot } from './ai-skip.js';
+import { chooseAiShot, evaluateHouse } from './ai-skip.js';
+import { recommendShot, intentNote, gradeShot } from './skip-advisor.js';
 import { TOUR, DIFFICULTY, loadCareer, saveCareer } from './career-tour.js';
-import { drawArena, drawSheet, drawBrushTrail, drawStone, drawSweepers, drawSkipBroom } from './rink-renderer.js';
+import { drawArena, drawSheet, drawBrushTrail, drawStone, drawSweepers, drawSkipBroom, drawDeliverer, drawTargetRing, drawConfetti } from './rink-renderer.js';
 import { drawScoreboard, drawSidePanel, drawBanner, drawAimGuide } from './hud-renderer.js';
 import { bindInput, defaultAim } from './input-controls.js';
 import { createSound } from './sound-synth.js';
@@ -34,6 +35,31 @@ export function createGame(canvas) {
       this.refreshPreview();
     },
     setSweeping(on) { this.state.sweeping = on; },
+    // Your skip reads the house before your stone; the rival skip's intent
+    // is shown before theirs, so every delivery is a tactical exchange.
+    refreshAdvisor() {
+      const s = this.state;
+      s.advisor = (s.match.phase !== 'over' && teamToThrow(s.match) === 0)
+        ? recommendShot(s.match, 0, s.stop.ice) : s.advisor;
+    },
+    acceptSkipCall() {
+      const s = this.state;
+      if (!s.advisor || s.match.phase !== 'aim' || teamToThrow(s.match) !== 0) return;
+      Object.assign(s.aim, {
+        call: s.advisor.call, note: s.advisor.note, angle: s.advisor.angle,
+        weight: s.advisor.weight, spin: s.advisor.spin, broomY: s.advisor.broomY,
+      });
+      this.refreshPreview();
+    },
+    planAiThrow(delayMs) {
+      const s = this.state, m = s.match;
+      const skill = Math.min(0.98, s.stop.skill / s.difficulty.error + 0.12);
+      const shot = chooseAiShot(m, 1, s.stop.ice, skill);
+      const read = recommendShot(m, 1, s.stop.ice);
+      s.pendingAiShot = shot;
+      s.aiIntent = { call: shot.name, note: intentNote(shot.name), targetId: read?.targetId ?? -1 };
+      s.aiAt = performance.now() + delayMs;
+    },
     refreshPreview() {
       const s = this.state;
       s.preview = (s.match.phase === 'aim' && teamToThrow(s.match) === 0)
@@ -47,7 +73,9 @@ export function createGame(canvas) {
     throwStone(team, shot) {
       const s = this.state, m = s.match;
       s.beforeThrow = cloneStones(m.stones);
+      s.valueBefore = evaluateHouse(m.stones, team);
       const stone = makeStone(team);
+      stone.num = m.thrown[team] + 1;
       const speed = speedForWeight(shot.weight);
       stone.vx = Math.cos(shot.angle) * speed;
       stone.vy = Math.sin(shot.angle) * speed;
@@ -76,10 +104,12 @@ export function createGame(canvas) {
       }
       s.runningStone = null;
       s.sweeping = false;
+      s.lastGrade = gradeShot(s.valueBefore ?? 0, evaluateHouse(m.stones, team));
+      m.lastShot = `${team === 0 ? 'YOUR' : 'THEIR'} STONE: ${s.lastGrade}`;
       if (endComplete(m)) { this.finishEnd(); return; }
       m.phase = 'aim';
-      if (teamToThrow(m) === 1) s.aiAt = performance.now() + 950;
-      else this.refreshPreview();
+      if (teamToThrow(m) === 1) this.planAiThrow(1500);
+      else { this.refreshAdvisor(); this.refreshPreview(); }
     },
     finishEnd() {
       const s = this.state, m = s.match;
@@ -95,8 +125,8 @@ export function createGame(canvas) {
         career.stop = Math.min(TOUR.length - 1, career.stop + 1);
         saveCareer(career);
       }
-      if (m.phase !== 'over' && teamToThrow(m) === 1) s.aiAt = performance.now() + 3200;
-      else this.refreshPreview();
+      if (m.phase !== 'over' && teamToThrow(m) === 1) this.planAiThrow(3200);
+      else { this.refreshAdvisor(); this.refreshPreview(); }
     },
     newMatch(stopIndex = career.stop) {
       const stop = TOUR[stopIndex];
@@ -106,9 +136,12 @@ export function createGame(canvas) {
         difficulty: this.state?.difficulty || DIFFICULTY[1],
         aim: defaultAim(), preview: null, brushTrail: [],
         sweeping: false, runningStone: null, beforeThrow: [],
+        sweepStamina: 100, advisor: null, aiIntent: null, pendingAiShot: null,
+        valueBefore: 0, lastGrade: '',
         banner: `${stop.name}`, bannerSub: `${stop.ends} ends · ${stop.ice.label} · ${stop.rival} hold hammer`,
         bannerUntil: performance.now() + 2400, aiAt: 0, frozen: false, time: 0,
       };
+      this.refreshAdvisor();
       this.refreshPreview();
     },
     nextMatch() { this.newMatch(career.stop); },
@@ -124,13 +157,22 @@ export function createGame(canvas) {
       drawArena(ctx, s);
       drawSheet(ctx, s);
       drawBrushTrail(ctx, s.brushTrail);
-      if (s.match.phase === 'aim' && teamToThrow(s.match) === 0) {
-        drawAimGuide(ctx, s.preview, s.aim);
-        drawSkipBroom(ctx, s.aim.broomY);
+      if (s.match.phase === 'aim') {
+        drawDeliverer(ctx, teamToThrow(s.match), s.time);
+        if (teamToThrow(s.match) === 0) {
+          drawAimGuide(ctx, s.preview, s.aim);
+          drawSkipBroom(ctx, s.aim.broomY);
+          const target = s.match.stones.find((st) => st.id === s.advisor?.targetId);
+          drawTargetRing(ctx, target, s.time);
+        } else {
+          const target = s.match.stones.find((st) => st.id === s.aiIntent?.targetId);
+          drawTargetRing(ctx, target, s.time);
+        }
       }
       const shotRock = countingStones(s.match.stones)[0];
       for (const stone of s.match.stones) drawStone(ctx, stone, stone === shotRock);
       drawSweepers(ctx, s.runningStone, s.sweeping, s.time);
+      if (s.match.phase === 'over' && s.match.winner === 0) drawConfetti(ctx, s.time);
       drawScoreboard(ctx, s);
       drawSidePanel(ctx, s);
       drawBanner(ctx, s);
@@ -144,16 +186,22 @@ export function createGame(canvas) {
       if (s.frozen) return;
       if (m.phase === 'aim' && teamToThrow(m) === 1 && s.aiAt && now >= s.aiAt) {
         s.aiAt = 0;
-        const skill = Math.min(0.98, s.stop.skill / s.difficulty.error + 0.12);
-        const shot = chooseAiShot(m, 1, s.stop.ice, skill);
+        const shot = s.pendingAiShot || chooseAiShot(m, 1, s.stop.ice, 0.65);
+        s.pendingAiShot = null;
         Object.assign(s.aim, { call: shot.name, weight: shot.weight, spin: shot.spin });
         this.throwStone(1, shot);
       }
+      // Sweep stamina: hard sweeping drains the sweepers, resting between
+      // stones brings them back. Power feeds straight into the physics.
+      const sweepingNow = s.sweeping && m.phase === 'running' && s.runningStone?.team === 0;
+      if (sweepingNow) s.sweepStamina = Math.max(0, s.sweepStamina - dt * 24);
+      else s.sweepStamina = Math.min(100, s.sweepStamina + dt * (m.phase === 'aim' ? 16 : 7));
       if (m.phase === 'running') {
+        const sweepPower = 0.25 + 0.75 * (s.sweepStamina / 100);
         const steps = Math.max(1, Math.round(dt / (1 / 120)));
         for (let i = 0; i < steps; i++) {
           const events = stepStones(m.stones, dt / steps, s.stop.ice,
-            s.sweeping && s.runningStone?.team === 0 ? s.runningStone.id : -1);
+            sweepingNow ? s.runningStone.id : -1, sweepPower);
           for (const e of events) if (e.type === 'hit') this.sound.hit(e.power);
         }
         const stone = s.runningStone;

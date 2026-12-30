@@ -5,19 +5,26 @@
 [![reward](https://make.fun/badge/best-curling-game-20261228-2125/lrsx163/best-curling-game-20261228-2125/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
 
 **Hammer & House — Championship Curling.** A complete top-down curling game:
-8 stones a side per end, hammer and blank-end rules, free-guard zone, draws,
-guards, freezes and take-outs, stones that curl more as they slow, sweeping
-that visibly carries and straightens the line, an AI skip that searches real
-simulated shots, three difficulties, changing ice, and a five-stop career
-tour from club rink to world final.
+8 stones a side per end, hammer and blank-end rules, a shaded free-guard
+zone, draws, guards, freezes and take-outs, stones that curl more as they
+slow, sweeping that visibly carries and straightens the line — powered by
+sweeper stamina you must budget across the end — your own skip reading the
+house and calling a simulated percentage shot before every stone (press 5
+to take it), the rival AI skip showing its intent before it throws, every
+stone graded by how it swung the house, steal-watch warnings, three
+difficulties, changing ice, and a five-stop career tour from club rink to
+world final.
 
 ## How to play
 
 - **Mouse** — set the broom (aim line). **← / →** — in-turn / out-turn curl.
 - **↑ / ↓** — weight (draw weight to peel weight). **1–4** — shot calls:
   Draw, Guard, Take-out, Freeze.
+- **5** — take your skip's call (simulated live from the house position).
 - **SPACE / click DELIVER** — throw. While your stone runs, **hold SPACE or
   mouse** to sweep: less friction, straighter line, brush trail on the ice.
+  Sweeping drains the SWEEP POWER bar; tired sweepers carry less, and the
+  bar refills between stones — save them for the last rock.
 - Closest stone scores; every stone of yours nearer the button than their
   best counts. Blank the end to keep hammer. Steal without hammer if you can.
 - **F** cycles the rival skip's difficulty (Club / Pro / World), **N** starts

@@ -41,6 +41,7 @@ export function bindInput(canvas, game) {
     else {
       const shot = SHOT_CALLS.find((s) => s.key === k);
       if (shot) game.callShot(shot);
+      if (k === '5') game.acceptSkipCall();
       if (k === 'Enter' && game.state.match.phase === 'over') game.nextMatch();
       if (k === 'n') game.newMatch();
     }

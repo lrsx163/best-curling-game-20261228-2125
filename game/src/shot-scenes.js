@@ -1,14 +1,17 @@
 // Screenshot scenes and the headless test: deterministic house positions
-// that show the whole game — sheet, house, both teams, brush trail,
-// end, hammer and score — exactly as a player would meet them.
+// that show the whole game — sheet, house, both teams, brush trail, skip
+// call, sweep stamina, end, hammer and score — as a player meets them.
 import { HOUSE } from './sheet-geometry.js';
 import { makeStone, simulateShot } from './stone-physics.js';
 import { scoreEnd, settleEnd, newMatch } from './match-rules.js';
-import { chooseAiShot } from './ai-skip.js';
+import { chooseAiShot, evaluateHouse } from './ai-skip.js';
+import { recommendShot, readHouse, gradeShot } from './skip-advisor.js';
 import { TOUR } from './career-tour.js';
 
+const counters = [0, 0];
 function placed(team, dx, dy) {
   const s = makeStone(team, HOUSE.x + dx, HOUSE.y + dy);
+  s.num = ++counters[team];
   return s;
 }
 function trailBehind(x, y, length = 190) {
@@ -23,59 +26,86 @@ export function loadShotScene(game, name) {
   const { state } = game;
   const m = state.match;
   state.frozen = true;
+  counters[0] = 0; counters[1] = 0;
   if (name === 'cover') {
+    // Grand Slam, end 7: guard wall up, you lie shot rock, last stones
+    // coming and the sweepers carrying a draw around the guards.
     state.stop = TOUR[3]; state.career.stop = 3;
     Object.assign(m, { end: 7, endsTotal: 8, score: [5, 4], hammer: 0, thrown: [6, 7], phase: 'running',
       endScores: [[2, 0], [0, 1], [1, 0], [0, 2], [2, 0], [0, 1]] });
-    const running = makeStone(0, 545, HOUSE.y - 58);
+    const running = makeStone(0, 520, HOUSE.y - 66);
     running.vx = 150; running.vy = 22; running.spin = 1; running.moving = true;
+    running.num = 7; running.swept = 1.9;
     m.stones = [
-      placed(0, -6, 10), placed(1, 44, -38), placed(0, -96, 66), placed(1, -128, -14),
-      placed(0, -238, -88), placed(1, -268, 52), placed(0, 88, 74), running,
+      placed(0, -6, 10), placed(1, 52, -44), placed(0, -104, 72), placed(1, -136, -20),
+      placed(0, -242, -92), placed(1, -276, 58), placed(0, 96, 82), placed(1, -196, -118),
+      placed(0, -300, -30), running,
     ];
     state.runningStone = running;
     state.sweeping = true;
-    state.brushTrail = trailBehind(running.x - 24, running.y, 230);
+    state.sweepStamina = 64;
+    state.brushTrail = trailBehind(running.x - 24, running.y, 250);
     state.aim = { ...state.aim, call: 'DRAW — SWEEP!', note: 'hold SPACE: carry it to the button', weight: 0.3, spin: 1 };
     state.banner = ''; state.bannerSub = '';
   } else if (name === 'aim') {
+    // Your shot with the skip's simulated call on screen and the rival
+    // shot rock ringed as the target.
+    state.stop = TOUR[2]; state.career.stop = 2;
     Object.assign(m, { end: 3, endsTotal: 8, score: [2, 2], hammer: 1, thrown: [4, 4], phase: 'aim',
       endScores: [[2, 0], [0, 2]] });
-    m.stones = [placed(1, 18, -16), placed(0, -72, 58), placed(1, -232, -64), placed(0, -120, -92)];
-    state.aim = { ...state.aim, call: 'TAKE-OUT', note: 'remove their shot rock', weight: 0.66, spin: -1 };
-    game.aimAt(HOUSE.x + 18, HOUSE.y - 4);
+    m.stones = [
+      placed(1, 18, -16), placed(0, -78, 62), placed(1, -238, -68),
+      placed(0, -128, -98), placed(1, 84, 66), placed(0, -268, 40),
+    ];
+    state.sweepStamina = 88;
+    game.refreshAdvisor();
+    if (state.advisor) game.acceptSkipCall();
     state.banner = ''; state.bannerSub = '';
   } else if (name === 'sweep') {
+    // World Final, last stone, tied: stamina draining, carry adding up.
     state.stop = TOUR[4]; state.career.stop = 4;
-    Object.assign(m, { end: 9, endsTotal: 10, score: [6, 6], hammer: 0, thrown: [7, 8], phase: 'running',
-      endScores: [[1, 0], [0, 2], [2, 0], [0, 1], [1, 0], [0, 2], [2, 0], [0, 1]] });
-    const running = makeStone(0, HOUSE.x - 205, HOUSE.y + 34);
+    Object.assign(m, { end: 10, endsTotal: 10, score: [6, 6], hammer: 0, thrown: [7, 8], phase: 'running',
+      endScores: [[1, 0], [0, 2], [2, 0], [0, 1], [1, 0], [0, 2], [2, 0], [0, 1], [0, 0]] });
+    const running = makeStone(0, HOUSE.x - 215, HOUSE.y + 38);
     running.vx = 118; running.vy = -14; running.spin = -1; running.moving = true;
-    m.stones = [placed(1, -14, 6), placed(0, -58, -64), placed(1, -248, 18), placed(0, 66, 58), running];
+    running.num = 8; running.swept = 2.6;
+    m.stones = [
+      placed(1, -14, 6), placed(0, -64, -70), placed(1, -252, 22),
+      placed(0, 72, 64), placed(1, -160, -104), running,
+    ];
     state.runningStone = running;
     state.sweeping = true;
-    state.brushTrail = trailBehind(running.x - 20, running.y, 300);
+    state.sweepStamina = 37;
+    state.brushTrail = trailBehind(running.x - 20, running.y, 320);
     state.aim = { ...state.aim, call: 'LAST STONE — SWEEP!', note: 'sweeping straightens the curl', weight: 0.32, spin: -1 };
     state.banner = ''; state.bannerSub = '';
   } else if (name === 'score') {
+    // Tour won: steal of three, confetti, banner clear of the house.
     state.stop = TOUR[4]; state.career.stop = 4;
     Object.assign(m, { end: 8, endsTotal: 8, score: [8, 5], hammer: 1, thrown: [8, 8], phase: 'over',
       endScores: [[2, 0], [0, 1], [1, 0], [0, 2], [2, 0], [0, 1], [0, 1], [3, 0]], winner: 0 });
-    m.stones = [placed(0, -4, 4), placed(0, 40, 30), placed(0, -48, -36), placed(1, 96, -70), placed(1, -150, 84)];
+    m.stones = [
+      placed(0, -4, 4), placed(0, 46, 34), placed(0, -54, -40),
+      placed(1, 104, -76), placed(1, -158, 90), placed(0, -252, -52),
+    ];
+    state.sweepStamina = 52;
     state.aim = { ...state.aim, call: 'YOU WIN 8–5', note: 'press ENTER: next tour stop', weight: 0.3, spin: 1 };
     state.banner = 'YOU SCORE 3 — A STEAL!';
-    state.bannerSub = 'WORLD FINAL WON 8–5 · TOUR CHAMPION';
+    state.bannerSub = 'WORLD FINAL WON 8–5 · TOUR CHAMPION 🏆';
   }
+  if (name !== 'aim') game.refreshAdvisor();
   game.refreshPreview();
 }
 
 // Headless proof the whole loop works: draw rests in the house, a take-out
-// removes, scoring counts, blank keeps hammer, the AI finds a shot, and a
-// full simulated match reaches a winner.
+// removes, scoring counts, blank keeps hammer, the AI finds a shot, the
+// skip's call is simulated and sane, fresh sweepers out-carry tired ones,
+// and a full simulated match reaches a winner.
 export function runHeadlessTest() {
   const ice = TOUR[2].ice;
   const results = [];
   const check = (name, ok) => results.push({ name, ok: !!ok });
+  counters[0] = 0; counters[1] = 0;
   const draw = simulateShot([], { team: 0, angle: -0.08, weight: 0.3, spin: 1 }, ice);
   check('draw rests in house', Math.hypot(draw.thrown.x - HOUSE.x, draw.thrown.y - HOUSE.y) < 152);
   const victim = placed(1, 0, 0);
@@ -91,6 +121,21 @@ export function runHeadlessTest() {
   aiMatch.stones = [placed(0, 10, 0)];
   const aiShot = chooseAiShot(aiMatch, 1, ice, 0.65, () => 0.5);
   check('ai skip chooses a shot', !!aiShot && aiShot.weight > 0);
+  // Skip advisor: against a rival shot rock it must find a call whose
+  // simulated house is at least as good as doing nothing.
+  const advMatch = newMatch(TOUR[2], 'PRO');
+  advMatch.stones = [placed(1, 12, -8), placed(0, -90, 70)];
+  advMatch.thrown = [4, 4];
+  const advice = recommendShot(advMatch, 0, ice);
+  check('skip call simulated', !!advice && advice.value >= evaluateHouse(advMatch.stones, 0));
+  const read = readHouse(advMatch);
+  check('house read lies + guards', read.lyingTeam === 1 && read.lying === 1);
+  check('shot grading swings', gradeShot(0, 120).startsWith('A') && gradeShot(0, -80).startsWith('F'));
+  // Sweep stamina physics: fresh brushes carry a draw farther than tired.
+  const fresh = simulateShot([], { team: 0, angle: -0.05, weight: 0.28, spin: 1, sweep: true, sweepPower: 1 }, ice);
+  const tired = simulateShot([], { team: 0, angle: -0.05, weight: 0.28, spin: 1, sweep: true, sweepPower: 0.25 }, ice);
+  const unswept = simulateShot([], { team: 0, angle: -0.05, weight: 0.28, spin: 1 }, ice);
+  check('fresh sweepers out-carry tired', fresh.thrown.x > tired.thrown.x && tired.thrown.x > unswept.thrown.x);
   // Full match, both skips searching: must finish with a winner.
   const match = newMatch(TOUR[0], 'PRO');
   let guard = 0;

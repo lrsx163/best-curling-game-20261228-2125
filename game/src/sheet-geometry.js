@@ -9,7 +9,7 @@ export const HOG_LINE_X = 318;
 export const TEE_LINE_X = HOUSE.x;
 export const BACK_LINE_X = 938;
 export const CENTRE_Y = HOUSE.y;
-export const STONE_R = 17;
+export const STONE_R = 21; // big granite: readable at contact-sheet size
 export const PANEL_X = 968;
 
 export function distToButton(stone) {
