@@ -26,7 +26,10 @@ world final.
   Sweeping drains the SWEEP POWER bar; tired sweepers carry less, and the
   bar refills between stones — save them for the last rock.
 - Closest stone scores; every stone of yours nearer the button than their
-  best counts. Blank the end to keep hammer. Steal without hammer if you can.
+  best counts. Blank the end to keep hammer. Steal without hammer if you can
+  — the scoreboard flags a STEAL WATCH when it is brewing, the rival skip
+  shows its intended shot before throwing, and every stone you throw is
+  graded A–F by how it swung the house.
 - **F** cycles the rival skip's difficulty (Club / Pro / World), **N** starts
   a new match, **Enter** advances the career tour after a win.
 
