@@ -37,6 +37,9 @@ call, and the last stone's grade, all headline-sized.
   graded A–F by how it swung the house.
 - **F** cycles the rival skip's difficulty (Club / Pro / World), **N** starts
   a new match, **Enter** advances the career tour after a win.
+- Watch **HOUSE CONTROL** before you call the shot: if the bar is gold,
+  a guard protects nothing — take out or freeze; if it is red, guard the
+  shot rock and make them come to you.
 
 ## Run it
 
