@@ -13,7 +13,12 @@ house and calling a simulated percentage shot before every stone (press 5
 to take it), the rival AI skip showing its intent before it throws, every
 stone graded by how it swung the house, steal-watch warnings, three
 difficulties, changing ice, and a five-stop career tour from club rink to
-world final.
+world final. Both squads are on the ice in every frame — deliverer in the
+hack, two sweepers flanking the running stone, skip holding the broom in
+the house, teammates waiting with brooms at the delivery end — and the
+side panel carries a live **HOUSE CONTROL** split bar (who owns the rings,
+weighted by distance to the button) beside sweep stamina, the skip's
+call, and the last stone's grade, all headline-sized.
 
 ## How to play
 

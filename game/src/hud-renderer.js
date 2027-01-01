@@ -1,7 +1,7 @@
 // HUD, headline-first: big score, big call, sweep stamina, the skip's
 // recommendation, tour ladder and scorecard — every system the game has
 // is visible on screen, sized to survive a 256px screenshot cell.
-import { PANEL_X, HOUSE, STONE_R, distToButton } from './sheet-geometry.js';
+import { PANEL_X, HOUSE, STONE_R, distToButton, countingStones } from './sheet-geometry.js';
 import { TEAM } from './rink-renderer.js';
 import { STONES_PER_END, teamToThrow } from './match-rules.js';
 import { readHouse } from './skip-advisor.js';
@@ -17,6 +17,22 @@ function text(ctx, str, x, y, size, color = '#eaf4ff', align = 'left', weight = 
 function pill(ctx, x, y, w, h, fill) {
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+}
+
+// Headline text that can never clip its box: shrink to fit, every time.
+// (Round 2 lost points to clipped calls — "DRAW — SWEEP!" ran off-panel
+// and long rival names sat on top of the score digit.)
+function fitText(ctx, str, x, y, size, maxW, color = '#eaf4ff', align = 'left', weight = 900) {
+  let s = size;
+  ctx.font = `${weight} ${s}px Trebuchet MS, sans-serif`;
+  while (s > 11 && ctx.measureText(str).width > maxW) {
+    s -= 1;
+    ctx.font = `${weight} ${s}px Trebuchet MS, sans-serif`;
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(str, x, y);
+  return s;
 }
 
 export function drawScoreboard(ctx, state) {
@@ -35,9 +51,9 @@ export function drawScoreboard(ctx, state) {
     : `${read.lyingTeam === 0 ? 'YOU' : 'THEY'} LIE ${read.lying}`;
   const extra = read.stealWatch ? ' · ⚠ STEAL WATCH'
     : read.guardCount ? ` · ${read.guardCount} GUARD${read.guardCount > 1 ? 'S' : ''}` : '';
-  text(ctx, lie + extra, 640, 82, 18, read.stealWatch ? '#ff8fa3' : read.lyingTeam === 0 ? '#8fe3a8' : '#ffd166', 'center');
+  fitText(ctx, lie + extra, 640, 82, 18, 218, read.stealWatch ? '#ff8fa3' : read.lyingTeam === 0 ? '#8fe3a8' : '#ffd166', 'center');
   ctx.fillStyle = TEAM[1].color; ctx.beginPath(); ctx.roundRect(754, 28, 250, 58, 10); ctx.fill();
-  text(ctx, stop.rival, 772, 66, 23, '#10263f');
+  fitText(ctx, stop.rival, 772, 66, 23, 150, '#10263f');
   text(ctx, String(match.score[1]), 984, 72, 44, '#10263f', 'right');
   if (match.hammer === 1) text(ctx, '🔨 HAMMER', 880, 84, 13, '#10263f');
   for (let t = 0; t < 2; t++) {
@@ -61,12 +77,12 @@ export function drawSidePanel(ctx, state) {
   ctx.strokeStyle = '#2c4f7c'; ctx.lineWidth = 2; ctx.stroke();
   const cx = x + w / 2;
   const throwing = match.phase === 'over' ? -1 : teamToThrow(match);
-  text(ctx, match.phase === 'over' ? '🏆 MATCH OVER'
+  fitText(ctx, match.phase === 'over' ? '🏆 MATCH OVER'
     : match.phase === 'running' ? 'STONE RUNNING…'
     : throwing === 0 ? '🎯 YOUR SHOT' : `${stop.rival} THROWING`,
-    cx, 144, 26, throwing === 0 ? '#8fe3a8' : '#ffd166', 'center');
-  text(ctx, aim.call, cx, 186, aim.call.length > 14 ? 26 : 36, '#ffffff', 'center');
-  text(ctx, aim.note, cx, 212, 16, '#9fc6e8', 'center', 700);
+    cx, 144, 26, w - 36, throwing === 0 ? '#8fe3a8' : '#ffd166', 'center');
+  fitText(ctx, aim.call, cx, 188, 38, w - 32, '#ffffff', 'center');
+  fitText(ctx, aim.note, cx, 214, 16, w - 36, '#9fc6e8', 'center', 700);
 
   // Weight meter with named zones: guard, draw, hit, peel.
   text(ctx, 'WEIGHT', x + 22, 246, 17, '#9fc6e8');
@@ -113,31 +129,39 @@ export function drawSidePanel(ctx, state) {
   ctx.strokeStyle = '#f5b921'; ctx.lineWidth = 2; ctx.stroke();
   if (match.phase === 'aim' && throwing === 1 && state.aiIntent) {
     text(ctx, '🤖 AI SKIP READS…', cx, boxY + 30, 18, '#ffd166', 'center');
-    text(ctx, state.aiIntent.call, cx, boxY + 62, 30, '#ffffff', 'center');
-    text(ctx, state.aiIntent.note, cx, boxY + 86, 15, '#9fc6e8', 'center', 700);
+    fitText(ctx, state.aiIntent.call, cx, boxY + 64, 32, w - 48, '#ffffff', 'center');
+    fitText(ctx, state.aiIntent.note, cx, boxY + 88, 15, w - 48, '#9fc6e8', 'center', 700);
   } else if (state.advisor && match.phase !== 'over') {
     text(ctx, '🧠 SKIP CALLS', cx, boxY + 30, 18, '#ffe9a8', 'center');
-    text(ctx, state.advisor.call, cx, boxY + 62, 30, '#ffffff', 'center');
-    text(ctx, `${state.advisor.expected} · press 5`, cx, boxY + 86, 15, '#9fc6e8', 'center', 700);
+    fitText(ctx, state.advisor.call, cx, boxY + 64, 32, w - 48, '#ffffff', 'center');
+    fitText(ctx, `${state.advisor.expected} · press 5`, cx, boxY + 88, 15, w - 48, '#9fc6e8', 'center', 700);
   } else {
     text(ctx, '🧠 SKIP CALLS', cx, boxY + 30, 18, '#ffe9a8', 'center');
-    text(ctx, match.phase === 'over' ? 'TOUR COMPLETE' : 'READING THE HOUSE…', cx, boxY + 62, 24, '#ffffff', 'center');
+    fitText(ctx, match.phase === 'over' ? 'TOUR COMPLETE' : 'READING THE HOUSE…', cx, boxY + 64, 26, w - 48, '#ffffff', 'center');
   }
 
-  // Career tour ladder: five stops, current lit, trophy at the end.
-  text(ctx, `CAREER TOUR · ${difficulty.name}`, x + 22, 600, 16, '#9fc6e8');
-  const short = ['CLUB', 'HARBOR', 'NORTH', 'SLAM', 'WORLD'];
-  TOUR.forEach((stopDef, i) => {
-    const px = x + 40 + i * ((w - 70) / 4);
-    const done = i < career.stop, current = i === career.stop;
-    ctx.beginPath(); ctx.arc(px, 626, current ? 17 : 13, 0, Math.PI * 2);
-    ctx.fillStyle = done ? '#2e9e62' : current ? stopDef.banner : 'rgba(255,255,255,0.18)';
-    ctx.fill();
-    ctx.strokeStyle = current ? '#ffe9a8' : '#9fc6e8'; ctx.lineWidth = current ? 3.5 : 1.6; ctx.stroke();
-    text(ctx, done ? '✓' : String(i + 1), px, 632, 16, '#ffffff', 'center');
-    text(ctx, short[i], px, 656, 12, current ? '#ffe9a8' : '#9fc6e8', 'center');
-  });
-  text(ctx, '🏆', x + w - 26, 634, 22, '#ffe9a8', 'center');
+  // HOUSE CONTROL: who owns the rings right now, weighted by how close
+  // each counting stone sits to the button. One big split bar, no table.
+  const counting = countingStones(match.stones);
+  let mine = 0, theirs = 0;
+  for (const s of counting) {
+    const v = Math.max(0.15, 1 - distToButton(s) / (HOUSE.r12 + STONE_R));
+    if (s.team === 0) mine += v; else theirs += v;
+  }
+  const control = mine + theirs > 0 ? Math.round(100 * mine / (mine + theirs)) : 50;
+  text(ctx, 'HOUSE CONTROL', x + 22, 596, 17, '#9fc6e8');
+  text(ctx, `${control}% YOU`, x + w - 22, 596, 19, control >= 50 ? '#ff8fa3' : '#ffd166', 'right');
+  ctx.fillStyle = TEAM[1].color;
+  ctx.beginPath(); ctx.roundRect(x + 22, 606, w - 44, 24, 8); ctx.fill();
+  ctx.fillStyle = TEAM[0].color;
+  ctx.beginPath(); ctx.roundRect(x + 22, 606, Math.max(0, (w - 44) * control / 100), 24, 8); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 22 + (w - 44) / 2 - 1.5, 606, 3, 24);
+  // Last stone's grade, headline size — the feedback loop after every throw.
+  if (state.lastGrade) {
+    fitText(ctx, `LAST STONE  ${state.lastGrade}`, cx, 660, 21, w - 36, '#ffe9a8', 'center');
+  } else {
+    fitText(ctx, `TOUR ${career.stop + 1}/${TOUR.length} · ${stop.name} · ${difficulty.name}`, cx, 660, 19, w - 36, '#9fc6e8', 'center');
+  }
 
   // Scorecard as a horizontal strip: ends across, both teams' rows.
   text(ctx, 'SCORECARD', x + 22, 690, 16, '#9fc6e8');
@@ -152,7 +176,9 @@ export function drawSidePanel(ctx, state) {
   }
   text(ctx, 'YOU', x + 22, 716, 15, '#ff8fa3');
   text(ctx, 'THEM', x + 22, 742, 15, '#ffd166');
-  if (match.lastShot) text(ctx, match.lastShot, cx, 762, 14, '#eaf4ff', 'center', 700);
+  // Tour progress as one bold line of stops: done, current, to come.
+  const dots = TOUR.map((_, i) => i < career.stop ? '●' : i === career.stop ? '◉' : '○').join(' ');
+  fitText(ctx, `🏆 TOUR  ${dots}  ${stop.name}`, cx, 758, 17, w - 36, '#9fc6e8', 'center');
 }
 
 export function drawBanner(ctx, state) {
@@ -161,8 +187,8 @@ export function drawBanner(ctx, state) {
   ctx.fillStyle = 'rgba(8,24,46,0.90)';
   ctx.beginPath(); ctx.roundRect(52, 124, 580, 108, 18); ctx.fill();
   ctx.strokeStyle = '#f5b921'; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, state.banner, 342, 176, 36, '#ffe9a8', 'center');
-  if (state.bannerSub) text(ctx, state.bannerSub, 342, 212, 20, '#eaf4ff', 'center', 700);
+  fitText(ctx, state.banner, 342, 176, 38, 540, '#ffe9a8', 'center');
+  if (state.bannerSub) fitText(ctx, state.bannerSub, 342, 212, 20, 540, '#eaf4ff', 'center', 700);
 }
 
 export function drawAimGuide(ctx, preview, aim) {

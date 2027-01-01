@@ -33,14 +33,17 @@ export function loadShotScene(game, name) {
     state.stop = TOUR[3]; state.career.stop = 3;
     Object.assign(m, { end: 7, endsTotal: 8, score: [5, 4], hammer: 0, thrown: [6, 7], phase: 'running',
       endScores: [[2, 0], [0, 1], [1, 0], [0, 2], [2, 0], [0, 1]] });
-    const running = makeStone(0, 520, HOUSE.y - 66);
-    running.vx = 150; running.vy = 22; running.spin = 1; running.moving = true;
+    // Running stone in open ice, sweepers wide of it — no granite pile-up
+    // for bodies to disappear into (the round-2 cover's mistake).
+    const running = makeStone(0, 492, HOUSE.y + 92);
+    running.vx = 152; running.vy = -34; running.spin = 1; running.moving = true;
     running.num = 7; running.swept = 1.9;
     m.stones = [
-      placed(0, -6, 10), placed(1, 52, -44), placed(0, -104, 72), placed(1, -136, -20),
-      placed(0, -242, -92), placed(1, -276, 58), placed(0, 96, 82), placed(1, -196, -118),
-      placed(0, -300, -30), running,
+      placed(0, -8, 6), placed(1, 56, -42), placed(0, -60, 46), placed(1, -122, -88),
+      placed(0, -238, -104), placed(1, -282, 58), placed(0, 98, 80), placed(1, -188, 126),
+      running,
     ];
+    state.lastGrade = 'B — STRONG STONE';
     state.runningStone = running;
     state.sweeping = true;
     state.sweepStamina = 64;
@@ -58,6 +61,7 @@ export function loadShotScene(game, name) {
       placed(0, -128, -98), placed(1, 84, 66), placed(0, -268, 40),
     ];
     state.sweepStamina = 88;
+    state.lastGrade = 'A — HOUSE TURNED';
     game.refreshAdvisor();
     if (state.advisor) game.acceptSkipCall();
     state.banner = ''; state.bannerSub = '';
@@ -70,12 +74,13 @@ export function loadShotScene(game, name) {
     running.vx = 118; running.vy = -14; running.spin = -1; running.moving = true;
     running.num = 8; running.swept = 2.6;
     m.stones = [
-      placed(1, -14, 6), placed(0, -64, -70), placed(1, -252, 22),
+      placed(1, -14, 6), placed(0, -64, -70), placed(1, -308, -52),
       placed(0, 72, 64), placed(1, -160, -104), running,
     ];
     state.runningStone = running;
     state.sweeping = true;
     state.sweepStamina = 37;
+    state.lastGrade = 'C — USEFUL';
     state.brushTrail = trailBehind(running.x - 20, running.y, 320);
     state.aim = { ...state.aim, call: 'LAST STONE — SWEEP!', note: 'sweeping straightens the curl', weight: 0.32, spin: -1 };
     state.banner = ''; state.bannerSub = '';
@@ -89,6 +94,7 @@ export function loadShotScene(game, name) {
       placed(1, 104, -76), placed(1, -158, 90), placed(0, -252, -52),
     ];
     state.sweepStamina = 52;
+    state.lastGrade = 'A — HOUSE TURNED';
     state.aim = { ...state.aim, call: 'YOU WIN 8–5', note: 'press ENTER: next tour stop', weight: 0.3, spin: 1 };
     state.banner = 'YOU SCORE 3 — A STEAL!';
     state.bannerSub = 'WORLD FINAL WON 8–5 · TOUR CHAMPION 🏆';

@@ -6,7 +6,7 @@ import { newMatch, teamToThrow, endComplete, settleEnd, freeGuardViolation, appl
 import { chooseAiShot, evaluateHouse } from './ai-skip.js';
 import { recommendShot, intentNote, gradeShot } from './skip-advisor.js';
 import { TOUR, DIFFICULTY, loadCareer, saveCareer } from './career-tour.js';
-import { drawArena, drawSheet, drawBrushTrail, drawStone, drawSweepers, drawSkipBroom, drawDeliverer, drawTargetRing, drawConfetti } from './rink-renderer.js';
+import { drawArena, drawSheet, drawBrushTrail, drawStone, drawSweepers, drawSkipBroom, drawDeliverer, drawWaitingCurlers, drawShotRockTag, drawTargetRing, drawConfetti } from './rink-renderer.js';
 import { drawScoreboard, drawSidePanel, drawBanner, drawAimGuide } from './hud-renderer.js';
 import { bindInput, defaultAim } from './input-controls.js';
 import { createSound } from './sound-synth.js';
@@ -156,6 +156,7 @@ export function createGame(canvas) {
       const s = this.state;
       drawArena(ctx, s);
       drawSheet(ctx, s);
+      drawWaitingCurlers(ctx, s.time);
       drawBrushTrail(ctx, s.brushTrail);
       if (s.match.phase === 'aim') {
         drawDeliverer(ctx, teamToThrow(s.match), s.time);
@@ -170,8 +171,12 @@ export function createGame(canvas) {
         }
       }
       const shotRock = countingStones(s.match.stones)[0];
-      for (const stone of s.match.stones) drawStone(ctx, stone, stone === shotRock);
+      for (const stone of s.match.stones) drawStone(ctx, stone);
+      if (s.match.phase === 'running' && s.runningStone) {
+        drawDeliverer(ctx, s.runningStone.team, s.time, true);
+      }
       drawSweepers(ctx, s.runningStone, s.sweeping, s.time);
+      drawShotRockTag(ctx, shotRock);
       if (s.match.phase === 'over' && s.match.winner === 0) drawConfetti(ctx, s.time);
       drawScoreboard(ctx, s);
       drawSidePanel(ctx, s);
